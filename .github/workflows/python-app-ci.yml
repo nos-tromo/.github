@@ -306,13 +306,18 @@ jobs:
         # Compose files reference `--env-file .env` in every consumer Makefile;
         # a missing .env causes compose to error before build starts. The
         # placeholder values cover any ${VAR}-substituted fields without
-        # implying real secrets.
+        # implying real secrets, including the values a compose file
+        # requires with ${VAR:?}, such as each app's edge secret (at least
+        # 32 characters, as the apps demand).
         run: |
           if [ ! -f .env ]; then
             {
               echo "NEO4J_PASSWORD=ci-placeholder-not-real"
               echo "OPENAI_API_KEY=sk-ci-placeholder"
               echo "OPENAI_API_BASE=http://test-host:11434/v1"
+              for app in DOCINT NEXTEXT TRANSLATOR GHOSTWRITER; do
+                echo "${app}_EDGE_SECRET=ci-placeholder-edge-secret-0123456789abcdef"
+              done
             } > .env
           fi
       - name: Build images
